@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Video Support Platform</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.js"></script>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family:'Segoe UI',sans-serif;
+    background:#eef2f7;
+}
+
+/* Header */
+
+.header{
+
+    background:#1e293b;
+    color:white;
+
+    padding:15px 30px;
+
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.room-info{
+    font-size:20px;
+    font-weight:600;
+}
+
+.status{
+    color:#22c55e;
+    font-weight:bold;
+}
+
+/* Videos */
+
+.video-container{
+
+    display:flex;
+    justify-content:center;
+    gap:30px;
+
+    margin-top:30px;
+    flex-wrap:wrap;
+}
+
+.video-card{
+
+    background:white;
+
+    padding:15px;
+
+    border-radius:15px;
+
+    box-shadow:0 5px 15px rgba(0,0,0,0.1);
+}
+
+.video-card h3{
+
+    margin-bottom:10px;
+    color:#334155;
+}
+
+video{
+
+    width:450px;
+    height:320px;
+
+    border-radius:12px;
+
+    background:black;
+
+    object-fit:cover;
+}
+
+/* Controls */
+
+.controls{
+
+    margin-top:25px;
+
+    display:flex;
+    justify-content:center;
+    gap:15px;
+
+    flex-wrap:wrap;
+}
+
+.control-btn{
+
+    border:none;
+
+    padding:12px 18px;
+
+    border-radius:10px;
+
+    cursor:pointer;
+
+    font-size:15px;
+
+    color:white;
+
+    transition:0.3s;
+}
+
+.control-btn:hover{
+    transform:scale(1.05);
+}
+
+.mute{
+    background:#f59e0b;
+}
+
+.camera{
+    background:#3b82f6;
+}
+
+.share{
+    background:#8b5cf6;
+}
+
+.end{
+    background:#ef4444;
+}
+
+/* Chat */
+
+.chat-section{
+
+    width:85%;
+
+    margin:30px auto;
+
+    background:white;
+
+    padding:20px;
+
+    border-radius:15px;
+
+    box-shadow:0 5px 15px rgba(0,0,0,0.1);
+}
+
+.chat-section h3{
+    margin-bottom:15px;
+}
+
+.chat-messages{
+
+    height:220px;
+
+    overflow-y:auto;
+
+    border:1px solid #ddd;
+
+    border-radius:10px;
+
+    padding:10px;
+
+    margin-bottom:15px;
+}
+
+.chat-message{
+
+    background:#f1f5f9;
+
+    padding:8px 12px;
+
+    border-radius:8px;
+
+    margin-bottom:8px;
+}
+
+.chat-input{
+
+    display:flex;
+    gap:10px;
+}
+
+.chat-input input{
+
+    flex:1;
+
+    padding:12px;
+
+    border-radius:10px;
+
+    border:1px solid #ccc;
+}
+
+.chat-input button{
+
+    background:#10b981;
+
+    color:white;
+
+    border:none;
+
+    padding:12px 20px;
+
+    border-radius:10px;
+
+    cursor:pointer;
+}
+
+.chat-input button:hover{
+    background:#059669;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="header">
+
+```
+<div class="room-info">
+    Room : {{ room_id }}
+</div>
+
+<div class="status">
+    🟢 Connected
+</div>
+```
+
+</div>
+
+<div class="video-container">
+
+```
+<div class="video-card">
+
+    <h3>Your Camera</h3>
+
+    <video
+        id="localVideo"
+        autoplay
+        muted
+        playsinline>
+    </video>
+
+</div>
+
+<div class="video-card">
+
+    <h3>Remote User</h3>
+
+    <video
+        id="remoteVideo"
+        autoplay
+        playsinline>
+    </video>
+
+</div>
+```
+
+</div>
+
+<div class="controls">
+
+<button
+class="control-btn mute"
+onclick="toggleMic()">
+🎤 Mute </button>
+
+<button
+class="control-btn camera"
+onclick="toggleCamera()">
+📹 Camera </button>
+
+{% if role=="agent" %} <button
+class="control-btn end"
+onclick="endCall()">
+❌ End Call </button>
+{% endif %}
+
+</div>
+
+<div class="chat-section">
+
+<h3>💬 Live Chat</h3>
+
+<div
+id="chatBox"
+class="chat-messages">
+</div>
+
+<div class="chat-input">
+
+<input
+type="text"
+id="message"
+placeholder="Type a message">
+
+<button
+onclick="sendMessage()">
+Send </button>
+
+</div>
+
+</div>
+
+<script>
+
+const socket = io();
+
+let localStream;
+let peerConnection;
+
+const room="{{ room_id }}";
+
+const servers = {
+    iceServers:[
+        {
+            urls:"stun:stun.l.google.com:19302"
+        }
+    ]
+};
+
+async function startCamera(){
+
+    try{
+
+        localStream =
+        await navigator.mediaDevices.getUserMedia({
+            video:true,
+            audio:true
+        });
+
+        document.getElementById(
+            "localVideo"
+        ).srcObject=localStream;
+
+        socket.emit("join",{room});
+
+    }catch(error){
+
+        console.log(error);
+        alert("Camera access denied");
+    }
+}
+
+startCamera();
+
+function createPeerConnection(){
+
+    peerConnection =
+    new RTCPeerConnection(servers);
+
+    localStream.getTracks().forEach(track=>{
+
+        peerConnection.addTrack(
+            track,
+            localStream
+        );
+
+    });
+
+    peerConnection.ontrack=(event)=>{
+
+        document.getElementById(
+            "remoteVideo"
+        ).srcObject=event.streams[0];
+
+    };
+
+    peerConnection.onicecandidate=(event)=>{
+
+        if(event.candidate){
+
+            socket.emit("ice-candidate",{
+
+                room,
+                candidate:event.candidate
+
+            });
+        }
+    };
+}
+
+socket.on("user_joined",async()=>{
+
+    createPeerConnection();
+
+    const offer=
+    await peerConnection.createOffer();
+
+    await peerConnection.setLocalDescription(
+        offer
+    );
+
+    socket.emit("offer",{
+        room,
+        offer
+    });
+
+});
+
+socket.on("offer",async(data)=>{
+
+    createPeerConnection();
+
+    await peerConnection.setRemoteDescription(
+        data.offer
+    );
+
+    const answer=
+    await peerConnection.createAnswer();
+
+    await peerConnection.setLocalDescription(
+        answer
+    );
+
+    socket.emit("answer",{
+        room,
+        answer
+    });
+
+});
+
+socket.on("answer",async(data)=>{
+
+    await peerConnection.setRemoteDescription(
+        data.answer
+    );
+
+});
+
+socket.on("ice-candidate",async(data)=>{
+
+    try{
+
+        await peerConnection.addIceCandidate(
+            data.candidate
+        );
+
+    }catch(err){
+
+        console.log(err);
+    }
+
+});
+
+socket.on("message",function(msg){
+
+    let div =
+    document.createElement("div");
+
+    div.className =
+    "chat-message";
+
+    div.innerText = msg;
+
+    document
+    .getElementById("chatBox")
+    .appendChild(div);
+
+});
+
+function sendMessage(){
+
+    let msg =
+    document.getElementById(
+        "message"
+    ).value;
+
+    if(msg==="") return;
+
+    socket.emit("message",{
+
+        room,
+        message:msg
+
+    });
+
+    document.getElementById(
+        "message"
+    ).value="";
+}
+
+function toggleMic(){
+
+    localStream
+    .getAudioTracks()
+    .forEach(track=>{
+
+        track.enabled=!track.enabled;
+
+    });
+}
+
+function toggleCamera(){
+
+    localStream
+    .getVideoTracks()
+    .forEach(track=>{
+
+        track.enabled=!track.enabled;
+
+    });
+}
+
+function endCall(){
+
+    if(peerConnection){
+
+        peerConnection.close();
+    }
+
+    alert("Call Ended");
+
+    window.location.href="/";
+}
+
+</script>
+
+</body>
+</html>

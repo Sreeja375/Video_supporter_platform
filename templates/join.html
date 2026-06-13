@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Join Support Session</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+            width: 350px;
+            text-align: center;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        input {
+            width: 90%;
+            padding: 10px;
+            margin-top: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        button {
+            margin-top: 15px;
+            padding: 10px 20px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        .info {
+            color: #666;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+    </style>
+
+</head>
+<body>
+
+    <div class="container">
+
+        <h2>Join Support Session</h2>
+
+        <input
+            type="text"
+            id="room"
+            placeholder="Enter Room ID">
+
+        <button onclick="joinRoom()">
+            Join Session
+        </button>
+
+        <p class="info">
+            Enter the Room ID shared by the Support Agent.
+        </p>
+
+    </div>
+
+    <script>
+
+        function joinRoom() {
+
+            let room =
+                document.getElementById("room").value.trim();
+
+            if(room === "") {
+
+                alert("Please enter a Room ID");
+                return;
+            }
+
+            window.location.href =
+                "/room/" + room + "?role=customer";
+        }
+
+    </script>
+
+</body>
+</html>

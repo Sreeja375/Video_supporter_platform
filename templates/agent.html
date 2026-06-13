@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Agent Dashboard</title>
+
+<style>
+
+body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:#f4f6f9;
+}
+
+.container{
+
+    width:400px;
+
+    margin:100px auto;
+
+    background:white;
+
+    padding:30px;
+
+    border-radius:12px;
+
+    box-shadow:0 0 15px rgba(0,0,0,0.15);
+
+    text-align:center;
+}
+
+h1{
+    color:#333;
+}
+
+p{
+    color:#666;
+}
+
+.btn{
+
+    display:block;
+
+    width:100%;
+
+    padding:12px;
+
+    margin-top:15px;
+
+    border:none;
+
+    border-radius:8px;
+
+    cursor:pointer;
+
+    font-size:16px;
+}
+
+.create-btn{
+
+    background:#28a745;
+
+    color:white;
+}
+
+.create-btn:hover{
+
+    background:#218838;
+}
+
+.home-btn{
+
+    background:#007bff;
+
+    color:white;
+}
+
+.home-btn:hover{
+
+    background:#0056b3;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Agent Dashboard</h1>
+
+    <p>
+        Create a new support session and
+        share the Room ID with the customer.
+    </p>
+
+    <button
+        class="btn create-btn"
+        onclick="window.location.href='/create_session'">
+
+        Create New Session
+
+    </button>
+
+    <button
+        class="btn home-btn"
+        onclick="window.location.href='/'">
+
+        Back To Home
+
+    </button>
+
+</div>
+
+</body>
+</html>
